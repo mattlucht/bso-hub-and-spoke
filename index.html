@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/MarkerCluster.css">
+        <link rel="stylesheet" href="css/MarkerCluster.Default.css">
+        <link rel="stylesheet" href="css/filter.css">
+<link rel="stylesheet" href="css/nouislider.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet.markercluster.js"></script>
+        <script src="js/tailDT.js"></script>
+<script src="js/nouislider.min.js"></script>
+<script src="js/wNumb.js"></script>
+        <script src="data/Breastscreeningofficeboundaries_0.js"></script>
+        <script src="data/bsositescsvpts_1.js"></script>
+        <script src="data/Hublines_2.js"></script>
+        <script src="data/bsoaddresses_3.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[50.380246006730935,-9.841642815146198],[55.69761723594467,2.72349681872413]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        function pop_Breastscreeningofficeboundaries_0(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">bso_organisation_code</th>\
+                        <td class="visible-with-data" id="bso_organisation_code">' + (feature.properties['bso_organisation_code'] !== null ? autolinker.link(String(feature.properties['bso_organisation_code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['bso_organisation_name'] !== null ? autolinker.link(String(feature.properties['bso_organisation_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['num_lads'] !== null ? autolinker.link(String(feature.properties['num_lads']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['lad_names'] !== null ? autolinker.link(String(feature.properties['lad_names']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['lad_codes'] !== null ? autolinker.link(String(feature.properties['lad_codes']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Breastscreeningofficeboundaries_0_0() {
+            return {
+                pane: 'pane_Breastscreeningofficeboundaries_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(164,113,88,0.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_Breastscreeningofficeboundaries_0');
+        map.getPane('pane_Breastscreeningofficeboundaries_0').style.zIndex = 400;
+        map.getPane('pane_Breastscreeningofficeboundaries_0').style['mix-blend-mode'] = 'normal';
+        var layer_Breastscreeningofficeboundaries_0 = new L.geoJson(json_Breastscreeningofficeboundaries_0, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_Breastscreeningofficeboundaries_0',
+            layerName: 'layer_Breastscreeningofficeboundaries_0',
+            pane: 'pane_Breastscreeningofficeboundaries_0',
+            onEachFeature: pop_Breastscreeningofficeboundaries_0,
+            style: style_Breastscreeningofficeboundaries_0_0,
+        });
+        bounds_group.addLayer(layer_Breastscreeningofficeboundaries_0);
+        map.addLayer(layer_Breastscreeningofficeboundaries_0);
+        function pop_bsositescsvpts_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">BSO code</th>\
+                        <td class="visible-with-data" id="BSO code">' + (feature.properties['BSO code'] !== null ? autolinker.link(String(feature.properties['BSO code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Breast screening service</th>\
+                        <td>' + (feature.properties['Breast screening service'] !== null ? autolinker.link(String(feature.properties['Breast screening service']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type of unit</th>\
+                        <td>' + (feature.properties['Type of unit'] !== null ? autolinker.link(String(feature.properties['Type of unit']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type of site</th>\
+                        <td>' + (feature.properties['Type of site'] !== null ? autolinker.link(String(feature.properties['Type of site']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bsositescsvpts_1_0() {
+            return {
+                pane: 'pane_bsositescsvpts_1',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(229,182,54,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_bsositescsvpts_1');
+        map.getPane('pane_bsositescsvpts_1').style.zIndex = 401;
+        map.getPane('pane_bsositescsvpts_1').style['mix-blend-mode'] = 'normal';
+        var layer_bsositescsvpts_1 = new L.geoJson(json_bsositescsvpts_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_bsositescsvpts_1',
+            layerName: 'layer_bsositescsvpts_1',
+            pane: 'pane_bsositescsvpts_1',
+            onEachFeature: pop_bsositescsvpts_1,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_bsositescsvpts_1_0(feature));
+            },
+        });
+        var cluster_bsositescsvpts_1 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_bsositescsvpts_1.addLayer(layer_bsositescsvpts_1);
+
+        bounds_group.addLayer(layer_bsositescsvpts_1);
+        cluster_bsositescsvpts_1.addTo(map);
+        function pop_Hublines_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['BSO code'] !== null ? autolinker.link(String(feature.properties['BSO code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['BSO code_2'] !== null ? autolinker.link(String(feature.properties['BSO code_2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Breast screening service'] !== null ? autolinker.link(String(feature.properties['Breast screening service']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type of unit'] !== null ? autolinker.link(String(feature.properties['Type of unit']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type of site'] !== null ? autolinker.link(String(feature.properties['Type of site']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Address'] !== null ? autolinker.link(String(feature.properties['Address']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['postcode'] !== null ? autolinker.link(String(feature.properties['postcode']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Latitude'] !== null ? autolinker.link(String(feature.properties['Latitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Longitude'] !== null ? autolinker.link(String(feature.properties['Longitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['_parse_error'] !== null ? autolinker.link(String(feature.properties['_parse_error']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Hublines_2_0() {
+            return {
+                pane: 'pane_Hublines_2',
+                opacity: 1,
+                color: 'rgba(80,80,207,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_Hublines_2');
+        map.getPane('pane_Hublines_2').style.zIndex = 402;
+        map.getPane('pane_Hublines_2').style['mix-blend-mode'] = 'normal';
+        var layer_Hublines_2 = new L.geoJson(json_Hublines_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_Hublines_2',
+            layerName: 'layer_Hublines_2',
+            pane: 'pane_Hublines_2',
+            onEachFeature: pop_Hublines_2,
+            style: style_Hublines_2_0,
+        });
+        bounds_group.addLayer(layer_Hublines_2);
+        map.addLayer(layer_Hublines_2);
+        function pop_bsoaddresses_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">name</th>\
+                        <td>' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">BSO code</th>\
+                        <td>' + (feature.properties['BSO code'] !== null ? autolinker.link(String(feature.properties['BSO code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bsoaddresses_3_0() {
+            return {
+                pane: 'pane_bsoaddresses_3',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(50,87,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,123,182,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_bsoaddresses_3');
+        map.getPane('pane_bsoaddresses_3').style.zIndex = 403;
+        map.getPane('pane_bsoaddresses_3').style['mix-blend-mode'] = 'normal';
+        var layer_bsoaddresses_3 = new L.geoJson(json_bsoaddresses_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_bsoaddresses_3',
+            layerName: 'layer_bsoaddresses_3',
+            pane: 'pane_bsoaddresses_3',
+            onEachFeature: pop_bsoaddresses_3,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_bsoaddresses_3_0(feature));
+            },
+        });
+        var cluster_bsoaddresses_3 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_bsoaddresses_3.addLayer(layer_bsoaddresses_3);
+
+        bounds_group.addLayer(layer_bsoaddresses_3);
+        cluster_bsoaddresses_3.addTo(map);
+        setBounds();
+        var mapDiv = document.getElementById('map');
+        var row = document.createElement('div');
+        row.className="row";
+        row.id="all";
+        row.style.height = "100%";
+        var col1 = document.createElement('div');
+        col1.className="col9";
+        col1.id = "mapWindow";
+        col1.style.height = "99%";
+        col1.style.width = "80%";
+        col1.style.display = "inline-block";
+        var col2 = document.createElement('div');
+        col2.className="col3";
+        col2.id = "menu";
+        col2.style.display = "inline-block";
+        mapDiv.parentNode.insertBefore(row, mapDiv);
+        document.getElementById("all").appendChild(col1);
+        document.getElementById("all").appendChild(col2);
+        col1.appendChild(mapDiv)
+        var Filters = {"Type of site": "str","Type of unit": "str","Breast screening service": "str"};
+        function filterFunc() {
+          map.eachLayer(function(lyr){
+          if ("options" in lyr && "dataVar" in lyr["options"]){
+            features = this[lyr["options"]["dataVar"]].features.slice(0);
+            try{
+              for (key in Filters){
+                keyS = key.replace(/[^a-zA-Z0-9_]/g, "")
+                if (Filters[key] == "str" || Filters[key] == "bool"){
+                  var selection = [];
+                  var options = document.getElementById("sel_" + keyS).options
+                  for (var i=0; i < options.length; i++) {
+                    if (options[i].selected) selection.push(options[i].value);
+                  }
+                    try{
+                      if (key in features[0].properties){
+                        for (i = features.length - 1;
+                          i >= 0; --i){
+                          if (selection.indexOf(
+                          features[i].properties[key])<0
+                          && selection.length>0) {
+                          features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                  }
+                }
+                if (Filters[key] == "int"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (parseInt(features[i].properties[key])
+                          < sliderVals[0]
+                          || parseInt(features[i].properties[key])
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "real"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (features[i].properties[key]
+                          < sliderVals[0]
+                          || features[i].properties[key]
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "date"
+                  || Filters[key] == "datetime"
+                  || Filters[key] == "time"){
+                  try{
+                    if (key in features[0].properties){
+                      HTMLkey = key.replace(/[&\/\\#,+()$~%.'":*?<>{} ]/g, '');
+                      startdate = document.getElementById("dat_" +
+                        HTMLkey + "_date1").value.replace(" ", "T");
+                      enddate = document.getElementById("dat_" +
+                        HTMLkey + "_date2").value.replace(" ", "T");
+                      for (i = features.length - 1; i >= 0; --i){
+                        if (features[i].properties[key] < startdate
+                          || features[i].properties[key] > enddate){
+                          features.splice(i,1);
+                        }
+                      }
+                    }
+                  } catch(err){
+                  }
+                }
+              }
+            } catch(err){
+            }
+          this[lyr["options"]["layerName"]].clearLayers();
+          this[lyr["options"]["layerName"]].addData(features);
+          }
+          })
+        }
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Typeofsite = document.createElement('div');
+            div_Typeofsite.id = "div_Typeofsite";
+            div_Typeofsite.className= "filterselect";
+            document.getElementById("menu").appendChild(div_Typeofsite);
+            sel_Typeofsite = document.createElement('select');
+            sel_Typeofsite.multiple = true;
+            sel_Typeofsite.size = 10;
+            sel_Typeofsite.id = "sel_Typeofsite";
+            var Typeofsite_options_str = "<option value='' unselected></option>";
+            sel_Typeofsite.onchange = function(){filterFunc()};
+            Typeofsite_options_str  += '<option value="Carpark">Carpark</option>';
+            Typeofsite_options_str  += '<option value="Church">Church</option>';
+            Typeofsite_options_str  += '<option value="Civic site">Civic site</option>';
+            Typeofsite_options_str  += '<option value="Community or leisure centre">Community or leisure centre</option>';
+            Typeofsite_options_str  += '<option value="Detained estate">Detained estate</option>';
+            Typeofsite_options_str  += '<option value="Garden centre">Garden centre</option>';
+            Typeofsite_options_str  += '<option value="Gp surgery">Gp surgery</option>';
+            Typeofsite_options_str  += '<option value="Hospital">Hospital</option>';
+            Typeofsite_options_str  += '<option value="Hotel">Hotel</option>';
+            Typeofsite_options_str  += '<option value="Medical centre">Medical centre</option>';
+            Typeofsite_options_str  += '<option value="Military base">Military base</option>';
+            Typeofsite_options_str  += '<option value="Retail site">Retail site</option>';
+            Typeofsite_options_str  += '<option value="School, colleage, or university">School, colleage, or university</option>';
+            Typeofsite_options_str  += '<option value="Sports centre">Sports centre</option>';
+            Typeofsite_options_str  += '<option value="Supermarket">Supermarket</option>';
+            Typeofsite_options_str  += '<option value="Theatre">Theatre</option>';
+            Typeofsite_options_str  += '<option value="Train station">Train station</option>';
+            Typeofsite_options_str  += '<option value="Unknown">Unknown</option>';
+            sel_Typeofsite.innerHTML = Typeofsite_options_str;
+            div_Typeofsite.appendChild(sel_Typeofsite);
+            var lab_Typeofsite = document.createElement('div');
+            lab_Typeofsite.innerHTML = 'Type of site';
+            lab_Typeofsite.className = 'filterlabel';
+            div_Typeofsite.appendChild(lab_Typeofsite);
+            var reset_Typeofsite = document.createElement('div');
+            reset_Typeofsite.innerHTML = 'clear filter';
+            reset_Typeofsite.className = 'filterlabel';
+            reset_Typeofsite.onclick = function() {
+                var options = document.getElementById("sel_Typeofsite").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_Typeofsite.appendChild(reset_Typeofsite);
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Typeofunit = document.createElement('div');
+            div_Typeofunit.id = "div_Typeofunit";
+            div_Typeofunit.className= "filterselect";
+            document.getElementById("menu").appendChild(div_Typeofunit);
+            sel_Typeofunit = document.createElement('select');
+            sel_Typeofunit.multiple = true;
+            sel_Typeofunit.size = 5;
+            sel_Typeofunit.id = "sel_Typeofunit";
+            var Typeofunit_options_str = "<option value='' unselected></option>";
+            sel_Typeofunit.onchange = function(){filterFunc()};
+            Typeofunit_options_str  += '<option value="Immigration centre">Immigration centre</option>';
+            Typeofunit_options_str  += '<option value="Mobile">Mobile</option>';
+            Typeofunit_options_str  += '<option value="Prison">Prison</option>';
+            Typeofunit_options_str  += '<option value="Secure hospital">Secure hospital</option>';
+            Typeofunit_options_str  += '<option value="Static">Static</option>';
+            sel_Typeofunit.innerHTML = Typeofunit_options_str;
+            div_Typeofunit.appendChild(sel_Typeofunit);
+            var lab_Typeofunit = document.createElement('div');
+            lab_Typeofunit.innerHTML = 'Type of unit';
+            lab_Typeofunit.className = 'filterlabel';
+            div_Typeofunit.appendChild(lab_Typeofunit);
+            var reset_Typeofunit = document.createElement('div');
+            reset_Typeofunit.innerHTML = 'clear filter';
+            reset_Typeofunit.className = 'filterlabel';
+            reset_Typeofunit.onclick = function() {
+                var options = document.getElementById("sel_Typeofunit").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_Typeofunit.appendChild(reset_Typeofunit);
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Breastscreeningservice = document.createElement('div');
+            div_Breastscreeningservice.id = "div_Breastscreeningservice";
+            div_Breastscreeningservice.className= "filterselect";
+            document.getElementById("menu").appendChild(div_Breastscreeningservice);
+            sel_Breastscreeningservice = document.createElement('select');
+            sel_Breastscreeningservice.multiple = true;
+            sel_Breastscreeningservice.size = 10;
+            sel_Breastscreeningservice.id = "sel_Breastscreeningservice";
+            var Breastscreeningservice_options_str = "<option value='' unselected></option>";
+            sel_Breastscreeningservice.onchange = function(){filterFunc()};
+            Breastscreeningservice_options_str  += '<option value="Avon Breast Screening">Avon Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Avon Breast Screening ">Avon Breast Screening </option>';
+            Breastscreeningservice_options_str  += '<option value="Aylesbury and Wycombe Breast screening ">Aylesbury and Wycombe Breast screening </option>';
+            Breastscreeningservice_options_str  += '<option value="Barnsley Breast screening Programme">Barnsley Breast screening Programme</option>';
+            Breastscreeningservice_options_str  += '<option value="Beds and Herts Breast screening service">Beds and Herts Breast screening service</option>';
+            Breastscreeningservice_options_str  += '<option value="Bolton">Bolton</option>';
+            Breastscreeningservice_options_str  += '<option value="Cambridgeshire and Huntingdon Breast Screening Service">Cambridgeshire and Huntingdon Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Canterbury">Canterbury</option>';
+            Breastscreeningservice_options_str  += '<option value="Central & East London Breast Screening">Central & East London Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Chelmsford and Colchester">Chelmsford and Colchester</option>';
+            Breastscreeningservice_options_str  += '<option value="Cheshire and Stockport ">Cheshire and Stockport </option>';
+            Breastscreeningservice_options_str  += '<option value="Cornwall">Cornwall</option>';
+            Breastscreeningservice_options_str  += '<option value="Coventry Warwickshire and Solihull ">Coventry Warwickshire and Solihull </option>';
+            Breastscreeningservice_options_str  += '<option value="Doncaster and Bassetlaw">Doncaster and Bassetlaw</option>';
+            Breastscreeningservice_options_str  += '<option value="Dorset">Dorset</option>';
+            Breastscreeningservice_options_str  += '<option value="Dudley Wolverhampton and South West Staffordshire">Dudley Wolverhampton and South West Staffordshire</option>';
+            Breastscreeningservice_options_str  += '<option value="East Berkshire ">East Berkshire </option>';
+            Breastscreeningservice_options_str  += '<option value="East Lancashire Breast Screening Service">East Lancashire Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="East Suffolk Breast Screening Service">East Suffolk Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="East Sussex Brighton and Hove BSP">East Sussex Brighton and Hove BSP</option>';
+            Breastscreeningservice_options_str  += '<option value="Gateshead">Gateshead</option>';
+            Breastscreeningservice_options_str  += '<option value="Gloucestershire">Gloucestershire</option>';
+            Breastscreeningservice_options_str  += '<option value="Great Yarmouth and Waveney Breast Screening">Great Yarmouth and Waveney Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Hereford & Worcester">Hereford & Worcester</option>';
+            Breastscreeningservice_options_str  += '<option value="Humberside">Humberside</option>';
+            Breastscreeningservice_options_str  += '<option value="Isle of Wight Breast Screening Service">Isle of Wight Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Jarvis Breast Screening">Jarvis Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Kent Breast Screening">Kent Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Kettering">Kettering</option>';
+            Breastscreeningservice_options_str  += '<option value="King&apos;s Lynn Breast Screening Service">King&apos;s Lynn Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Leeds and Wakefield Breast ">Leeds and Wakefield Breast </option>';
+            Breastscreeningservice_options_str  += '<option value="Leicestershire and Rutland Breast Screening Service">Leicestershire and Rutland Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Lincolnshire Breast Screening Service">Lincolnshire Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Liverpool">Liverpool</option>';
+            Breastscreeningservice_options_str  += '<option value="Manchester">Manchester</option>';
+            Breastscreeningservice_options_str  += '<option value="Medway Breast Screening">Medway Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Milton Keynes">Milton Keynes</option>';
+            Breastscreeningservice_options_str  += '<option value="Newcastle">Newcastle</option>';
+            Breastscreeningservice_options_str  += '<option value="North & East Devon">North & East Devon</option>';
+            Breastscreeningservice_options_str  += '<option value="North Cumbria Breast Screening ">North Cumbria Breast Screening </option>';
+            Breastscreeningservice_options_str  += '<option value="North Derbyshire Breast Screening ">North Derbyshire Breast Screening </option>';
+            Breastscreeningservice_options_str  += '<option value="North Lancashire and South Cumbria Breast Screening Programme">North Lancashire and South Cumbria Breast Screening Programme</option>';
+            Breastscreeningservice_options_str  += '<option value="North London Breast Screening">North London Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="North Midlands">North Midlands</option>';
+            Breastscreeningservice_options_str  += '<option value="North Nottinghamshire">North Nottinghamshire</option>';
+            Breastscreeningservice_options_str  += '<option value="North Tees and Hartlepool">North Tees and Hartlepool</option>';
+            Breastscreeningservice_options_str  += '<option value="North Yorkshire">North Yorkshire</option>';
+            Breastscreeningservice_options_str  += '<option value="North and mid hampshire">North and mid hampshire</option>';
+            Breastscreeningservice_options_str  += '<option value="Northampton Breast Screening Unit">Northampton Breast Screening Unit</option>';
+            Breastscreeningservice_options_str  += '<option value="Norwich Breast Screening Service">Norwich Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Nottingham Breast Screening">Nottingham Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Outer North East London">Outer North East London</option>';
+            Breastscreeningservice_options_str  += '<option value="Oxford">Oxford</option>';
+            Breastscreeningservice_options_str  += '<option value="Pennine">Pennine</option>';
+            Breastscreeningservice_options_str  += '<option value="Peterborough">Peterborough</option>';
+            Breastscreeningservice_options_str  += '<option value="Peterborough ">Peterborough </option>';
+            Breastscreeningservice_options_str  += '<option value="Portsmouth & South East Hampshire BSS">Portsmouth & South East Hampshire BSS</option>';
+            Breastscreeningservice_options_str  += '<option value="Rotherham Breast Screening">Rotherham Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="SELBSS">SELBSS</option>';
+            Breastscreeningservice_options_str  += '<option value="Sandwell and West Birmingham NHS Trust">Sandwell and West Birmingham NHS Trust</option>';
+            Breastscreeningservice_options_str  += '<option value="Sheffield Breast Screening Unit">Sheffield Breast Screening Unit</option>';
+            Breastscreeningservice_options_str  += '<option value="Shropshire Breast Screening">Shropshire Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Somerset Breast Screening Service">Somerset Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="South Birmingham">South Birmingham</option>';
+            Breastscreeningservice_options_str  += '<option value="South Derbyshire and South East Staffordshire">South Derbyshire and South East Staffordshire</option>';
+            Breastscreeningservice_options_str  += '<option value="South Derbyshire and South East Staffordshire ">South Derbyshire and South East Staffordshire </option>';
+            Breastscreeningservice_options_str  += '<option value="South Devon">South Devon</option>';
+            Breastscreeningservice_options_str  += '<option value="South Essex Breast Screening Service">South Essex Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="South Lancashire">South Lancashire</option>';
+            Breastscreeningservice_options_str  += '<option value="South West London">South West London</option>';
+            Breastscreeningservice_options_str  += '<option value="Southampton and Salisbury Breast Screening Service">Southampton and Salisbury Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="Warrington, Halton, St Helens and Knowsley Breast Screening Service">Warrington, Halton, St Helens and Knowsley Breast Screening Service</option>';
+            Breastscreeningservice_options_str  += '<option value="West Berkshire Breast Screening Service ">West Berkshire Breast Screening Service </option>';
+            Breastscreeningservice_options_str  += '<option value="West Devon and East Cornwall">West Devon and East Cornwall</option>';
+            Breastscreeningservice_options_str  += '<option value="West Essex (Epping)">West Essex (Epping)</option>';
+            Breastscreeningservice_options_str  += '<option value="West Suffolk">West Suffolk</option>';
+            Breastscreeningservice_options_str  += '<option value="West Sussex">West Sussex</option>';
+            Breastscreeningservice_options_str  += '<option value="West of London BSS">West of London BSS</option>';
+            Breastscreeningservice_options_str  += '<option value="Wiltshire Breast Screening">Wiltshire Breast Screening</option>';
+            Breastscreeningservice_options_str  += '<option value="Wirral and Chester ">Wirral and Chester </option>';
+            sel_Breastscreeningservice.innerHTML = Breastscreeningservice_options_str;
+            div_Breastscreeningservice.appendChild(sel_Breastscreeningservice);
+            var lab_Breastscreeningservice = document.createElement('div');
+            lab_Breastscreeningservice.innerHTML = 'Breast screening service';
+            lab_Breastscreeningservice.className = 'filterlabel';
+            div_Breastscreeningservice.appendChild(lab_Breastscreeningservice);
+            var reset_Breastscreeningservice = document.createElement('div');
+            reset_Breastscreeningservice.innerHTML = 'clear filter';
+            reset_Breastscreeningservice.className = 'filterlabel';
+            reset_Breastscreeningservice.onclick = function() {
+                var options = document.getElementById("sel_Breastscreeningservice").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_Breastscreeningservice.appendChild(reset_Breastscreeningservice);
+        </script>        
+    </body>
+</html>
